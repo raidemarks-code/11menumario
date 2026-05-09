@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>NES ARCADE MOBILE FULL</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsnes/1.2.1/jsnes.min.js"></script>
+
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+}
+
+body{
+    background:#050505;
+    color:#fff;
+    font-family:'Press Start 2P', cursive;
+    overflow:hidden;
+    width:100vw;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    touch-action:none;
+}
+
+.console{
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    position:relative;
+    padding:10px;
+}
+
+#menu,
+#game{
+    display:none;
+}
+
+/* ================================= */
+/* MENU */
+/* ================================= */
+
+#menu{
+    width:min(95vw,500px);
+}
+
+h2{
+    text-align:center;
+    margin-bottom:20px;
+    color:#ff5555;
+    font-size:clamp(12px,2vw,18px);
+    text-shadow:0 0 10px rgba(255,0,0,0.5);
+}
+
+.cartucho{
+    background:#202020;
+    border:4px solid #444;
+    border-radius:12px;
+    padding:16px;
+    margin:10px 0;
+    cursor:pointer;
+    transition:0.2s;
+    text-align:center;
+    font-size:clamp(8px,2vw,12px);
+}
+
+.cartucho:hover{
+    transform:scale(1.02);
+}
+
+.cartucho.selected{
+    background:#a00000;
+    border-color:#ff5555;
+    box-shadow:0 0 15px rgba(255,0,0,0.4);
+}
+
+.controls-hint{
+    margin-top:16px;
+    color:#888;
+    text-align:center;
+    font-size:9px;
+    line-height:1.7;
+}
+
+/* ================================= */
+/* GAME */
+/* ================================= */
+
+#game{
+    width:100%;
+    height:100%;
+    position:relative;
+    justify-content:center;
+    align-items:center;
+    display:flex;
+    flex-direction:column;
+}
+
+.screen-wrap{
+    position:relative;
+    width:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+canvas{
+    width:min(95vw,900px);
+    height:auto;
+    aspect-ratio:256/240;
+    image-rendering:pixelated;
+    background:#000;
+    border:5px solid #111;
+    border-radius:10px;
+    box-shadow:
+    0 0 30px rgba(0,0,0,0.9),
+    0 0 20px rgba(0,255,255,0.08);
+}
+
+/* CRT */
+
+.screen-wrap::after{
+    content:"";
+    position:absolute;
+    width:min(95vw,900px);
+    aspect-ratio:256/240;
+    pointer-events:none;
+
+    background:
+    repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.03) 0px,
+        rgba(255,255,255,0.03) 2px,
+        rgba(0,0,0,0.08) 4px
+    );
+
+    mix-blend-mode:overlay;
+}
+
+/* ================================= */
+/* BOTÕES SUPERIORES */
+/* ================================= */
+
+.top-bar{
+    position:absolute;
+    top:10px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:10px;
+    z-index:9999;
+}
+
+.top-btn{
+    background:rgba(0,0,0,0.55);
+    border:2px solid rgba(255,255,255,0.15);
+    color:#fff;
+    padding:10px 14px;
+    border-radius:14px;
+    font-family:'Press Start 2P', cursive;
+    font-size:9px;
+    backdrop-filter:blur(4px);
+    cursor:pointer;
+    transition:0.15s;
+}
+
+.top-btn:hover{
+    transform:scale(1.05);
+}
+
+.top-btn:active{
+    transform:scale(0.96);
+}
+
+/* ================================= */
+/* TOUCH CONTROLS */
+/* ================================= */
+
+.touch-controls{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+}
+
+.dpad{
+    position:absolute;
+    left:20px;
+    bottom:20px;
+    width:170px;
+    height:170px;
+    pointer-events:auto;
+}
+
+.dbtn{
+    position:absolute;
+    width:60px;
+    height:60px;
+    background:rgba(255,255,255,0.10);
+    border:2px solid rgba(255,255,255,0.15);
+    border-radius:18px;
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:22px;
+    backdrop-filter:blur(4px);
+    user-select:none;
+}
+
+.dbtn:active{
+    background:rgba(255,255,255,0.25);
+}
+
+.up{
+    left:55px;
+    top:0;
+}
+
+.down{
+    left:55px;
+    bottom:0;
+}
+
+.left{
+    left:0;
+    top:55px;
+}
+
+.right{
+    right:0;
+    top:55px;
+}
+
+.buttons{
+    position:absolute;
+    right:20px;
+    bottom:30px;
+    width:220px;
+    height:170px;
+    pointer-events:auto;
+}
+
+.action{
+    position:absolute;
+    width:80px;
+    height:80px;
+    border-radius:50%;
+    background:rgba(255,0,0,0.20);
+    border:2px solid rgba(255,255,255,0.15);
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:20px;
+    backdrop-filter:blur(4px);
+    user-select:none;
+}
+
+.action:active{
+    background:rgba(255,0,0,0.45);
+}
+
+.btn-a{
+    right:0;
+    top:10px;
+}
+
+.btn-b{
+    left:20px;
+    bottom:0;
+}
+
+.system-buttons{
+    position:absolute;
+    left:50%;
+    bottom:20px;
+    transform:translateX(-50%);
+    display:flex;
+    gap:10px;
+    pointer-events:auto;
+}
+
+.sysbtn{
+    background:rgba(255,255,255,0.10);
+    border:2px solid rgba(255,255,255,0.15);
+    padding:12px 16px;
+    border-radius:14px;
+    color:#fff;
+    font-size:9px;
+    backdrop-filter:blur(4px);
+}
+
+.sysbtn:active{
+    background:rgba(255,255,255,0.25);
+}
+
+/* ================================= */
+/* RESPONSIVO */
+/* ================================= */
+
+@media (max-width:700px){
+
+    .top-btn{
+        font-size:7px;
+        padding:8px 10px;
+    }
+
+    .dpad{
+        width:140px;
+        height:140px;
+    }
+
+    .dbtn{
+        width:50px;
+        height:50px;
+        font-size:18px;
+    }
+
+    .up,
+    .down{
+        left:45px;
+    }
+
+    .left,
+    .right{
+        top:45px;
+    }
+
+    .buttons{
+        width:180px;
+        height:140px;
+    }
+
+    .action{
+        width:65px;
+        height:65px;
+        font-size:16px;
+    }
+
+}
+
+</style>
+</head>
+<body>
+
+<div class="console">
+
+    <!-- MENU -->
+    <div id="menu">
+
+        <h2>NES CARTUCHOS</h2>
+
+        <div id="roms"></div>
+
+        <div class="controls-hint">
+            ↑ ↓ ESCOLHER | ENTER JOGAR
+        </div>
+
+    </div>
+
+    <!-- GAME -->
+    <div id="game">
+
+        <!-- TOPO -->
+        <div class="top-bar">
+
+            <button class="top-btn" id="saveGameBtn">
+                💾 SAVE
+            </button>
+
+            <button class="top-btn" id="startGameBtn">
+                ▶ LOAD
+            </button>
+
+            <button class="top-btn" id="volumeBtn">
+                🔊 VOL
+            </button>
+
+        </div>
+
+        <!-- TELA -->
+        <div class="screen-wrap">
+
+            <canvas id="screen" width="256" height="240"></canvas>
+
+        </div>
+
+        <!-- CONTROLES -->
+        <div class="touch-controls">
+
+            <!-- DPAD -->
+            <div class="dpad">
+
+                <div class="dbtn up" data-btn="UP">▲</div>
+                <div class="dbtn down" data-btn="DOWN">▼</div>
+                <div class="dbtn left" data-btn="LEFT">◀</div>
+                <div class="dbtn right" data-btn="RIGHT">▶</div>
+
+            </div>
+
+            <!-- A/B -->
+            <div class="buttons">
+
+                <div class="action btn-a" data-btn="A">
+                    A
+                </div>
+
+                <div class="action btn-b" data-btn="B">
+                    B
+                </div>
+
+            </div>
+
+            <!-- SISTEMA -->
+            <div class="system-buttons">
+
+                <div class="sysbtn" data-btn="SELECT">
+                    SELECT
+                </div>
+
+                <div class="sysbtn" data-btn="START">
+                    START
+                </div>
+
+                <div class="sysbtn" id="backMenu">
+                    MENU
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+/* ================================= */
+/* ROMS */
+/* ================================= */
+
+const ROMS = [
+    "mario.nes",
+    "Felix vs Jerry.nes",
+    "F1 Race.nes"
+];
+
+/* ================================= */
+/* ELEMENTOS */
+/* ================================= */
+
+const menu = document.getElementById("menu");
+const game = document.getElementById("game");
+const romsDiv = document.getElementById("roms");
+
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d");
+
+const img = ctx.createImageData(256,240);
+
+let index = 0;
+let running = false;
+let lastFrame = 0;
+
+/* ================================= */
+/* AUDIO */
+/* ================================= */
+
+const AudioContextClass =
+window.AudioContext || window.webkitAudioContext;
+
+let audioCtx;
+let processor;
+let gainNode;
+
+const audioQueue = [];
+
+function initAudio(){
+
+    if(audioCtx) return;
+
+    audioCtx = new AudioContextClass({
+        latencyHint:"interactive",
+        sampleRate:44100
+    });
+
+    gainNode = audioCtx.createGain();
+
+    gainNode.gain.value = 0.7;
+
+    processor = audioCtx.createScriptProcessor(2048,0,1);
+
+    processor.onaudioprocess = e=>{
+
+        const output = e.outputBuffer.getChannelData(0);
+
+        for(let i=0;i<output.length;i++){
+
+            output[i] = audioQueue.length
+            ? audioQueue.shift()
+            : 0;
+
+        }
+
+    };
+
+    processor.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+}
+
+/* ================================= */
+/* EMULADOR */
+/* ================================= */
+
+const nes = new jsnes.NES({
+
+    onFrame: frame=>{
+
+        for(let i=0;i<frame.length;i++){
+
+            const pixel = frame[i];
+            const p = i * 4;
+
+            img.data[p] = pixel & 0xFF;
+            img.data[p+1] = (pixel >> 8) & 0xFF;
+            img.data[p+2] = (pixel >> 16) & 0xFF;
+            img.data[p+3] = 255;
+
+        }
+
+        ctx.putImageData(img,0,0);
+
+    },
+
+    onAudioSample:(l,r)=>{
+
+        const sample = (l+r)*0.5;
+
+        if(audioQueue.length < 8192){
+
+            audioQueue.push(sample);
+
+        }
+
+    }
+
+});
+
+/* ================================= */
+/* MENU */
+/* ================================= */
+
+function drawMenu(){
+
+    romsDiv.innerHTML = "";
+
+    ROMS.forEach((rom,i)=>{
+
+        const div = document.createElement("div");
+
+        div.className =
+        "cartucho" +
+        (i===index ? " selected" : "");
+
+        div.textContent =
+        rom.replace(".nes","");
+
+        div.onclick = ()=>{
+
+            index = i;
+
+            loadROM(rom);
+
+        };
+
+        romsDiv.appendChild(div);
+
+    });
+
+}
+
+/* ================================= */
+/* LOAD ROM */
+/* ================================= */
+
+async function loadROM(name){
+
+    try{
+
+        initAudio();
+
+        if(audioCtx.state === "suspended"){
+
+            await audioCtx.resume();
+
+        }
+
+        const res = await fetch("roms/" + name);
+
+        if(!res.ok){
+
+            throw new Error("ROM NÃO ENCONTRADA");
+
+        }
+
+        const arrayBuffer = await res.arrayBuffer();
+
+        const bytes = new Uint8Array(arrayBuffer);
+
+        let binary = "";
+
+        for(let i=0;i<bytes.length;i++){
+
+            binary += String.fromCharCode(bytes[i]);
+
+        }
+
+        nes.loadROM(binary);
+
+        menu.style.display = "none";
+
+        game.style.display = "flex";
+
+        running = true;
+
+        requestAnimationFrame(gameLoop);
+
+    }catch(err){
+
+        alert(err.message);
+
+    }
+
+}
+
+/* ================================= */
+/* LOOP */
+/* ================================= */
+
+function gameLoop(time){
+
+    if(!running) return;
+
+    if(time - lastFrame >= 16.6){
+
+        nes.frame();
+
+        lastFrame = time;
+
+    }
+
+    requestAnimationFrame(gameLoop);
+
+}
+
+/* ================================= */
+/* KEYBOARD */
+/* ================================= */
+
+const KEYMAP = {
+
+    ArrowUp:jsnes.Controller.BUTTON_UP,
+    ArrowDown:jsnes.Controller.BUTTON_DOWN,
+    ArrowLeft:jsnes.Controller.BUTTON_LEFT,
+    ArrowRight:jsnes.Controller.BUTTON_RIGHT,
+
+    KeyZ:jsnes.Controller.BUTTON_B,
+    KeyX:jsnes.Controller.BUTTON_A,
+
+    Enter:jsnes.Controller.BUTTON_START,
+    ShiftLeft:jsnes.Controller.BUTTON_SELECT
+
+};
+
+window.addEventListener("keydown",e=>{
+
+    if(running){
+
+        if(e.code==="Escape"){
+
+            backMenu();
+
+            return;
+
+        }
+
+        if(KEYMAP[e.code] !== undefined){
+
+            nes.buttonDown(1, KEYMAP[e.code]);
+
+        }
+
+    }else{
+
+        if(e.code==="ArrowUp"){
+
+            index =
+            (index - 1 + ROMS.length)
+            % ROMS.length;
+
+            drawMenu();
+
+        }
+
+        if(e.code==="ArrowDown"){
+
+            index =
+            (index + 1)
+            % ROMS.length;
+
+            drawMenu();
+
+        }
+
+        if(e.code==="Enter"){
+
+            loadROM(ROMS[index]);
+
+        }
+
+    }
+
+});
+
+window.addEventListener("keyup",e=>{
+
+    if(KEYMAP[e.code] !== undefined){
+
+        nes.buttonUp(1, KEYMAP[e.code]);
+
+    }
+
+});
+
+/* ================================= */
+/* TOUCH */
+/* ================================= */
+
+const TOUCHMAP = {
+
+    UP:jsnes.Controller.BUTTON_UP,
+    DOWN:jsnes.Controller.BUTTON_DOWN,
+    LEFT:jsnes.Controller.BUTTON_LEFT,
+    RIGHT:jsnes.Controller.BUTTON_RIGHT,
+
+    A:jsnes.Controller.BUTTON_A,
+    B:jsnes.Controller.BUTTON_B,
+
+    START:jsnes.Controller.BUTTON_START,
+    SELECT:jsnes.Controller.BUTTON_SELECT
+
+};
+
+document.querySelectorAll("[data-btn]").forEach(btn=>{
+
+    const key = btn.dataset.btn;
+
+    const nesBtn = TOUCHMAP[key];
+
+    btn.addEventListener("touchstart",e=>{
+
+        e.preventDefault();
+
+        nes.buttonDown(1, nesBtn);
+
+    });
+
+    btn.addEventListener("touchend",e=>{
+
+        e.preventDefault();
+
+        nes.buttonUp(1, nesBtn);
+
+    });
+
+    btn.addEventListener("mousedown",()=>{
+
+        nes.buttonDown(1, nesBtn);
+
+    });
+
+    btn.addEventListener("mouseup",()=>{
+
+        nes.buttonUp(1, nesBtn);
+
+    });
+
+});
+
+/* ================================= */
+/* SAVE */
+/* ================================= */
+
+document.getElementById("saveGameBtn")
+.onclick = ()=>{
+
+    try{
+
+        const saveData = nes.toJSON();
+
+        localStorage.setItem(
+            "nes_save_state",
+            JSON.stringify(saveData)
+        );
+
+        alert("PARTIDA SALVA!");
+
+    }catch{
+
+        alert("ERRO AO SALVAR");
+
+    }
+
+};
+
+/* ================================= */
+/* LOAD SAVE */
+/* ================================= */
+
+document.getElementById("startGameBtn")
+.onclick = ()=>{
+
+    try{
+
+        const save =
+        localStorage.getItem("nes_save_state");
+
+        if(save){
+
+            nes.fromJSON(JSON.parse(save));
+
+            alert("SAVE CARREGADO!");
+
+        }else{
+
+            alert("NENHUM SAVE!");
+
+        }
+
+    }catch{
+
+        alert("ERRO AO CARREGAR");
+
+    }
+
+};
+
+/* ================================= */
+/* VOLUME */
+/* ================================= */
+
+let muted = false;
+
+document.getElementById("volumeBtn")
+.onclick = ()=>{
+
+    muted = !muted;
+
+    if(gainNode){
+
+        gainNode.gain.value =
+        muted ? 0 : 0.7;
+
+    }
+
+    document.getElementById("volumeBtn")
+    .innerHTML =
+    muted ? "🔇 MUTE" : "🔊 VOL";
+
+};
+
+/* ================================= */
+/* MENU */
+/* ================================= */
+
+function backMenu(){
+
+    running = false;
+
+    game.style.display = "none";
+
+    menu.style.display = "block";
+
+}
+
+document.getElementById("backMenu")
+.onclick = backMenu;
+
+/* ================================= */
+/* START */
+/* ================================= */
+
+menu.style.display = "block";
+
+drawMenu();
+
+</script>
+
+</body>
+</html>
